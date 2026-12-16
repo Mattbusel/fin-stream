@@ -1,4 +1,4 @@
-# fin-stream: a price is not a float
+# fin-stream: A price is not a float.
 
 English | [简体中文](README.zh-CN.md) | [日本語](README.ja.md) | [한국어](README.ko.md)
 
@@ -6,26 +6,31 @@ English | [简体中文](README.zh-CN.md) | [日本語](README.ja.md) | [한국�
 [![docs.rs](https://docs.rs/fin-stream/badge.svg)](https://docs.rs/fin-stream)
 [![MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Every exchange sends the same trade in a different shape: Binance and Coinbase send the price as a string, Alpaca and Polygon as a JSON number. Parse them all into `f64` and your bot has already agreed that 0.1 + 0.2 is 0.30000000000000004. fin-stream turns those messages into one exact-decimal tick, so the price your strategy sees is the price the exchange sent.
+**Round the price at the edge *and every decision downstream is a guess.*** Every exchange sends the same trade in a different shape, and most bots land the price in a float on the first line, where 0.1 + 0.2 is 0.30000000000000004. fin-stream turns seven venues' messages into one exact-decimal tick, so the price your strategy sees is the price the exchange sent.
 
-About 1.2 billion ring buffer push/pops a second on one thread.
+| **7** | **~1.2B** | **0** | **343** |
+|---|---|---|---|
+| [venues into one tick type](https://github.com/Mattbusel/fin-stream) | [ring-buffer push/pops a second on one thread](https://github.com/Mattbusel/fin-stream) | [panics on malformed input: every bad field is a typed error](https://github.com/Mattbusel/fin-stream) | [crates.io downloads](https://crates.io/crates/fin-stream) |
 
-**Why it exists.** Every Rust trading bot writes its own parser for each venue's trade message, and most of them land the price in `f64` on the first line. Even barter-data, the best-known Rust market-data crate, carries `PublicTrade { price: f64, amount: f64 }` (barter-rs `barter-data/src/subscription/trade.rs`, Nov 20 2026). fin-stream takes the other side: **a price is a `Decimal` from the byte the exchange sent to the bar your strategy reads.**
+```sh
+cargo add fin-stream serde_json
+```
 
-**Why this instead of your own parser.** Seven venues (Binance, Coinbase, Kraken, OKX, Bybit, Alpaca, Polygon) into one tick type; a missing or malformed field, or a zero-size print, is a typed `StreamError`, never a panic and never a silent zero; each tick records whether its timestamp is the exchange's or your machine's.
+Binance · Coinbase · Kraken · OKX · Bybit · Alpaca · Polygon · market-maker-rs users get it via [market-maker-fin-stream](https://crates.io/crates/market-maker-fin-stream)
 
-**Why today.** `cargo add fin-stream`, or `default-features = false, features = ["net"]` for just the WebSocket client and the normalizer. market-maker-rs users get it through [market-maker-fin-stream](https://crates.io/crates/market-maker-fin-stream).
+**Already done.**
 
-**Who it is for:** Rust trading, market-making and recording code that reads live exchange trades.
+- **Seven venues, one shape.** Strings from Binance and Coinbase, JSON numbers from Alpaca and Polygon: one Decimal tick out.
+- **About 1.2 billion ring-buffer ops a second.** Exactness without giving up the hot path.
+- **It says whose clock it is.** Every tick records whether its timestamp is the exchange's or your machine's.
+- **No silent zeros.** A missing field, a malformed price or a zero-size print is a typed StreamError, never a panic.
 
-**Trade-offs, on purpose:** `Decimal` costs more than `f64` per operation; we pay it at the edge so nothing downstream has to guess what the exchange meant.
+**Where this goes.**
 
+- **Exact from wire to fill.** Built so a strategy, its backtest and its recorder read the same number to the last digit.
+- **The normalized feed every Rust trading system shares.** Where this goes: one tick type across venues, asset classes and research.
 
-- Reads Binance, Coinbase, Alpaca and Polygon.
-- Gives exact decimal prices.
-- Reconnects on its own.
-- Rolls trades into OHLCV candles.
-- Returns an error on bad input, never a panic.
+Project site: https://mattbusel.github.io/fin-stream/
 
 ## Install
 
