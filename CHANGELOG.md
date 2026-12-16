@@ -7,6 +7,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+- Docs: new project site at https://mattbusel.github.io/fin-stream/ ("A price is not a float."), with install box, linked proof numbers and structured data; new social preview card.
 ## [2.15.1] - 2026-11-20
 
 ### Changed
